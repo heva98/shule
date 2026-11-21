@@ -3,6 +3,7 @@ import {
   BarChart2,
   ChevronRight,
   ClipboardList,
+  FileText,
   Loader2,
   PenLine,
   Plus,
@@ -19,6 +20,7 @@ import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { LEVEL_LABEL } from '../../lib/constants'
 import { useSchoolLevels } from '../../hooks/useSchoolLevels'
+import { useEnabledModules } from '../../hooks/useEnabledModules'
 import { inputCls as baseInputCls, selectCls as baseSelectCls } from '../../lib/formStyles'
 import StreamSelect from '../../components/ui/StreamSelect'
 
@@ -221,6 +223,8 @@ function CreateExamModal({ onClose }) {
 export default function ExamsPage() {
   const navigate = useNavigate()
   const { levelOptions } = useSchoolLevels()
+  const { enabledModules, modulesLoading } = useEnabledModules()
+  const reportsEnabled = !modulesLoading && enabledModules.includes('reports')
   const [showCreate,    setShowCreate]    = useState(false)
   const [levelFilter,   setLevelFilter]   = useState('')
   const [termFilter,    setTermFilter]    = useState('')
@@ -322,6 +326,18 @@ export default function ExamsPage() {
                     <PenLine size={12} />
                     Enter Marks
                   </button>
+                  {reportsEnabled && (
+                    <button
+                      onClick={() => navigate(`/exams/${exam.id}/report-card`)}
+                      title="Skills & conduct and remarks for the report card"
+                      className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-200
+                        rounded-lg text-xs text-gray-600 hover:border-primary/40 hover:text-primary
+                        hover:bg-primary/5 transition-colors"
+                    >
+                      <FileText size={12} />
+                      Report Cards
+                    </button>
+                  )}
                   <button
                     onClick={() => navigate(`/exams/${exam.id}/results`)}
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary

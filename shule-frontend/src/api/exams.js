@@ -44,3 +44,12 @@ export { getStudentReportCard as getReportCard, downloadStudentReportCardPdf } f
 export const getExamResults = getResults
 export const getExamRanking = getRanking
 export const submitBulkMarks = bulkEnterMarks
+
+// Report card inputs besides marks: skills & conduct (class teacher) and the
+// class teacher / academic / head teacher remarks. Server scopes the class
+// and which sections the caller may write.
+export const getReportInputs = (examId, params = {}) =>
+  api.get(`/exams/${examId}/report-inputs/`, { params }).then((r) => r.data)
+
+export const saveReportInputs = (examId, data) =>
+  api.post(`/exams/${examId}/report-inputs/`, data).then((r) => r.data)

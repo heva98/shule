@@ -124,6 +124,20 @@ This is your core daily responsibility. You are only permitted to mark attendanc
 2. The results page shows all marks, grades, and the class average.
 3. Click **View Report Card** on any student to see their cumulative results.
 
+### Filling the Report Cards (Skills & Conduct and Remarks)
+Besides subject marks, each pupil's report card has a **Skills & Conduct** table (Creativity, Discipline, Sport, Smartness, Speaking Skills, Writing Skills) and your **class teacher remark**. You fill both, for your own class only.
+
+1. Click **Exams**, find the exam, and click **Report Cards**.
+2. On the **Skills & Conduct** tab, each skill has a marks box and a grade box:
+   - If you enter **marks** (0–100), the grade is set for you: A 81–100, B 61–80, C 41–60, D 21–40, E 0–20.
+   - If a skill has no marks (for example Discipline or Smartness), leave marks empty and **pick the grade** (A–E).
+   - Clear both boxes to remove a skill from the report card.
+3. Open the **Remarks** tab and write your remark for each pupil. The pupil's average is shown to help you.
+4. Click **Save**. Your name and today's date are printed beside your remark on the report card.
+5. Click the **download icon** next to a pupil to preview their report card as a PDF.
+
+> The **Academic** and **Head Teacher** remark boxes are filled by the Academic Teacher and the Headteacher. Signatures are left blank for signing by hand after printing.
+
 ---
 
 ## 8. Common Workflows

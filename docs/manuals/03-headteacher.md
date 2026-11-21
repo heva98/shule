@@ -138,6 +138,13 @@ Use the **Absentees** view (filter by date) to see all absent students with thei
 2. You can see individual marks, grades, class average, and highest/lowest scores.
 3. Click **View Report Card** on any student to see their full report.
 
+### Writing the Head Teacher Remark on Report Cards
+1. Click **Exams**, find the exam, and click **Report Cards**.
+2. Choose the stream (or **All streams**); the **Remarks** tab opens.
+3. Write the **Head Teacher** remark for each pupil and click **Save**. Today's date is printed with it.
+
+> Skills & Conduct and the class teacher remark come from each class's Class Teacher, and the academic remark from the Academic Teacher. A class teacher can only fill report cards once they are assigned to that class for the current academic year (**Staff → Class Teacher assignments**).
+
 ---
 
 ## 8. Staff

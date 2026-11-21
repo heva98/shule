@@ -6,6 +6,7 @@ from .views import (
     ExamViewSet,
     MySubjectPerformanceView,
     ReportCardRemarkViewSet,
+    ReportInputsView,
     SchoolPerformanceView,
     StudentSkillAssessmentViewSet,
     SubjectPerformanceView,
@@ -19,6 +20,7 @@ router.register(r'report-remarks', ReportCardRemarkViewSet, basename='report-rem
 router.register(r'', ExamViewSet, basename='exam')
 
 urlpatterns = [
+    path('<int:exam_id>/report-inputs/', ReportInputsView.as_view(), name='exam-report-inputs'),
     path('class-performance/', ClassPerformanceView.as_view(), name='exam-class-performance'),
     path('school-performance/', SchoolPerformanceView.as_view(), name='exam-school-performance'),
     path('subject-performance/mine/', MySubjectPerformanceView.as_view(), name='exam-subject-performance-mine'),

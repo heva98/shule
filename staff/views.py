@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import action
@@ -17,6 +18,7 @@ from accounts.permissions import (
     IsSeniorStaff,
 )
 
+from .class_assignment import sync_class_assignment
 from .models import (
     ClassTeacherAssignment,
     DisciplinaryIncident,
@@ -62,6 +64,18 @@ class StaffViewSet(ModelViewSet):
     def get_permissions(self):
         # Staff records include salary and national ID — not just a directory.
         return [(IsOwner | IsHeadteacher | IsAcademicTeacher)()]
+
+    # The form's class-teacher fields drive the ClassTeacherAssignment that
+    # class-scoped features (report card inputs, class performance, SMS) read.
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            profile = serializer.save()
+            sync_class_assignment(profile, self.request.user)
+
+    def perform_update(self, serializer):
+        with transaction.atomic():
+            profile = serializer.save()
+            sync_class_assignment(profile, self.request.user)
 
 
 # ── Leave requests ─────────────────────────────────────────────────────────────

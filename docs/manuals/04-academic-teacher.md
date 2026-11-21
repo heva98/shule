@@ -91,6 +91,13 @@ Filter by today's date to see all absent students with guardian contact informat
 ### Viewing Results
 Click the **chart icon** on any exam to see the full results page — marks, grades, class average, highest and lowest scores. Use **View Report Card** for individual student reports.
 
+### Writing the Academic Remark on Report Cards
+1. Click **Exams**, find the exam, and click **Report Cards**.
+2. Choose the stream (or **All streams**) and open the **Remarks** tab.
+3. Write the **Academic** remark for each pupil and click **Save**. Your name and today's date are printed with it.
+
+> Skills & Conduct grades and the class teacher remark are filled by each class's Class Teacher; you can see them but not change them.
+
 ---
 
 ## 7. Staff

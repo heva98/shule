@@ -10,7 +10,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.viewsets import ModelViewSet
+from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 
 from accounts.models import Role
 from accounts.permissions import (
@@ -25,6 +25,7 @@ from students.models import Student
 
 from .models import Exam, LevelGroup, MarkEntry, ReportCardRemark, StudentSkillAssessment, Subject
 from .report_card import render_report_card_pdf
+from .report_inputs import build_sheet, save_sheet
 from .serializers import (
     BulkMarkSerializer,
     ExamSerializer,
@@ -466,7 +467,9 @@ class ReportCardPDFView(APIView):
 
 # ── Skills / conduct assessment ─────────────────────────────────────────────────
 
-class StudentSkillAssessmentViewSet(ModelViewSet):
+class StudentSkillAssessmentViewSet(ReadOnlyModelViewSet):
+    """Read-only. Writes go through ReportInputsView, which limits skills to
+    the class teacher of the pupil's class."""
     module              = 'reports'
     serializer_class    = StudentSkillAssessmentSerializer
     permission_classes  = [IsAuthenticated, IsAcademicStaff, ModuleEnabled]
@@ -480,13 +483,12 @@ class StudentSkillAssessmentViewSet(ModelViewSet):
             qs = qs.filter(student__public_id=p['student'])
         return qs
 
-    def perform_create(self, serializer):
-        serializer.save(entered_by=self.request.user)
-
 
 # ── Report card remarks ──────────────────────────────────────────────────────────
 
-class ReportCardRemarkViewSet(ModelViewSet):
+class ReportCardRemarkViewSet(ReadOnlyModelViewSet):
+    """Read-only. Writes go through ReportInputsView, which limits each remark
+    section to its author's role."""
     module              = 'reports'
     serializer_class    = ReportCardRemarkSerializer
     permission_classes  = [IsAuthenticated, IsAcademicStaff, ModuleEnabled]
@@ -500,11 +502,24 @@ class ReportCardRemarkViewSet(ModelViewSet):
             qs = qs.filter(student__public_id=p['student'])
         return qs
 
-    def perform_create(self, serializer):
-        serializer.save(updated_by=self.request.user)
 
-    def perform_update(self, serializer):
-        serializer.save(updated_by=self.request.user)
+class ReportInputsView(APIView):
+    """GET/POST /api/exams/<exam_id>/report-inputs/[?stream=]
+
+    One class's report-card inputs besides marks: skills & conduct and the
+    three remark sections. Scoping and who-fills-what live in
+    exams/report_inputs.py."""
+    module              = 'reports'
+    permission_classes  = [IsAuthenticated, IsAcademicStaff, ModuleEnabled]
+
+    def get(self, request, exam_id):
+        exam = get_object_or_404(Exam.objects.select_related('academic_year'), pk=exam_id)
+        return Response(build_sheet(request.user, exam, request.query_params.get('stream')))
+
+    def post(self, request, exam_id):
+        exam = get_object_or_404(Exam.objects.select_related('academic_year'), pk=exam_id)
+        save_sheet(request.user, exam, request.data)
+        return Response(build_sheet(request.user, exam, request.data.get('stream')))
 
 
 # ── Class Performance ─────────────────────────────────────────────────────────

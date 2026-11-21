@@ -68,6 +68,13 @@ class StaffProfileWriteSerializer(serializers.ModelSerializer):
             'emergency_contact_name', 'emergency_contact_phone',
         ]
 
+    def validate(self, attrs):
+        from .class_assignment import check_class_free
+        level = attrs.get('class_teacher_of_level', getattr(self.instance, 'class_teacher_of_level', ''))
+        stream = attrs.get('class_teacher_of_stream', getattr(self.instance, 'class_teacher_of_stream', ''))
+        check_class_free(level, stream, self.instance)
+        return attrs
+
     def validate_qualifications(self, value):
         if not isinstance(value, list):
             raise serializers.ValidationError('Qualifications must be a list.')
