@@ -7,6 +7,7 @@ O-Level division, PSLE aggregate). The report card prints its own key.
 from collections import defaultdict
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
 
 from django.conf import settings
 from django.template.loader import render_to_string
@@ -15,6 +16,11 @@ from xhtml2pdf import pisa
 from .models import Exam, MarkEntry, ReportCardRemark, StudentSkillAssessment
 
 MINISTRY_LINE = 'MINISTRY OF EDUCATION, SCIENCE AND TECHNOLOGY'
+
+# Decorative A4 page background (corner swoosh + bottom wave). xhtml2pdf can't
+# draw curves, so they're a pre-rendered transparent PNG; referenced by
+# filesystem path so it works without collectstatic.
+PAGE_BACKGROUND = Path(__file__).resolve().parent / 'static' / 'exams' / 'report_card' / 'page_background.png'
 
 REPORT_GRADE_BANDS = [
     {'grade': 'A', 'low': 81, 'high': 100},
@@ -47,6 +53,30 @@ def report_grade(score) -> str:
         if score >= band['low']:
             return band['grade']
     return REPORT_GRADE_BANDS[-1]['grade']
+
+
+# Above this many table rows (subjects + skills) the template tightens its
+# row spacing so the card still fits on one A4 page.
+COMPACT_ROW_THRESHOLD = 14
+
+
+def report_layout(subject_count: int, skill_count: int) -> dict:
+    """Spacing values written into the template's CSS."""
+    compact = subject_count + skill_count > COMPACT_ROW_THRESHOLD
+    return {
+        'compact': compact,
+        'row_pad': '0.7mm' if compact else '1.3mm',   # table row top padding
+        'head_pad': '1.3mm' if compact else '1.7mm',  # header / total row top padding
+        'gap': '1.5mm' if compact else '3mm',         # space between sections
+    }
+
+
+def _spaced_motto(motto: str) -> str:
+    """'Learn, Grow, Excel' -> 'L E A R N  •  G R O W  •  E X C E L' for the
+    footer band (xhtml2pdf has no letter-spacing)."""
+    words = [w.strip(' ,.;:-•') for w in (motto or '').upper().split()]
+    words = [w for w in words if w]
+    return '  •  '.join(' '.join(w) for w in words)
 
 
 def _standard_competition_rank(ranked_pairs, key):
@@ -175,7 +205,7 @@ def build_report_context(student, exam: Exam) -> dict:
     exam_name = ' '.join(filter(None, [
         quarter_word, exam.get_exam_type_display().upper(), 'EXAMINATION', period,
     ]))
-    pupil_word = "PUPIL'S" if student.level in _PUPIL_LEVELS else "STUDENT'S"
+    pupil_word = 'PUPIL' if student.level in _PUPIL_LEVELS else 'STUDENT'
 
     return {
         'school': {
@@ -184,11 +214,18 @@ def build_report_context(student, exam: Exam) -> dict:
             'address': settings_obj.school_address,
             'phones': settings_obj.school_phone,
             'logo_url': settings_obj.school_logo.url if settings_obj.school_logo else '',
+            'motto': _spaced_motto(settings_obj.school_motto),
+        },
+        'layout': report_layout(len(subjects), len(skills)),
+        'assets': {
+            'background': PAGE_BACKGROUND.as_posix() if PAGE_BACKGROUND.is_file() else '',
         },
         'report': {
-            'title': f"{pupil_word} ACADEMIC REPORT",
+            'title': f"{pupil_word}'S ACADEMIC REPORT",
             'period': period,
             'exam_name': exam_name,
+            'academic_year': exam.academic_year.year if exam.academic_year_id else '',
+            'pupil_word': pupil_word,
         },
         'pupil': {
             'full_name': student.full_name,

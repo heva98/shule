@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 {% comment %}
-  Pupil/Student Academic Report – Django template (A4 portrait, print-ready)
+  Pupil/Student Academic Report – Django template (A4 portrait, one page).
 
   Context (see exams/report_card.py::build_report_context):
-    school   : ministry_line, name, address, phones, logo_url (optional)
-    report   : title, period, exam_name
+    school   : ministry_line, name, address, phones, logo_url (optional), motto (optional)
+    report   : title, period, exam_name, academic_year, pupil_word ("PUPIL"/"STUDENT")
     pupil    : full_name, class_name
     subjects : list of {name, marks, grade, position, class_size, remark}
     skills   : list of {name, marks, grade, remark}
@@ -12,208 +12,262 @@
     summary  : total, out_of, average, grade, position, class_size
     remarks  : class_teacher / academic / head_teacher, each {text, name, date, signature_url}
     footer   : head_teacher_name, head_teacher_phone, academic_teacher_name, academic_teacher_phone
+    layout   : compact, row_pad, head_pad, gap  (spacing; tighter for many subjects)
+    assets   : background (filesystem path of the decorative page background)
+
+  Rendered to PDF by xhtml2pdf, which shapes how this is written:
+    - no flexbox, no border-radius, no positioning: layout is tables only;
+    - curves can't be drawn, so the corner swoosh and bottom wave are one
+      transparent A4 image used as the @page background
+      (generated, see exams/static/exams/report_card/);
+    - column widths are set on the cells in mm (it ignores <colgroup> and
+      mis-sizes percentage widths);
+    - no cell in a column may be completely empty while others aren't
+      (it corrupts that column), hence the &nbsp; fillers.
 {% endcomment %}
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>{{ report.title }} – {{ pupil.full_name }}</title>
 <style>
-  @page { size: A4 portrait; margin: 10mm; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; color: #111; background: #fff;
-    font-family: "Times New Roman", Times, serif; font-size: 11pt; line-height: 1.3;
+  @page {
+    size: a4 portrait;
+    margin: 8mm 12mm 25mm 12mm;
+    {% if assets.background %}background-image: url("{{ assets.background }}");{% endif %}
+    @frame footer_frame {
+      -pdf-frame-content: footer_content;
+      left: 12mm; width: 186mm; bottom: 1.5mm; height: 13mm;
+    }
   }
-  .sheet { width: 190mm; margin: 0 auto; padding: 4mm 0; }
+  /* xhtml2pdf's default leading is ~1.4, which makes every row tall. */
+  body { color: #111; font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; line-height: 1.1; }
+  table { border-collapse: collapse; }
+  td, th { padding: 0; }
 
   /* Header */
-  .head { text-align: center; }
-  .head .ministry { font-weight: 700; font-size: 12pt; letter-spacing: 0.3pt; }
-  .head .school   { font-weight: 700; font-size: 16pt; margin-top: 1mm; }
-  .head .contact  { font-size: 9.5pt; margin-top: 1mm; }
-  .head .logo     { height: 20mm; margin-bottom: 1mm; }
-  .head .title    { font-weight: 700; font-size: 13pt; margin-top: 3mm; text-decoration: underline; }
-  .head .exam     { font-weight: 700; font-size: 11.5pt; margin-top: 1mm; }
+  .ministry { color: #0b2a63; font-weight: bold; font-size: 9.5pt; text-align: center; }
+  .school   { color: #0b2a63; font-weight: bold; font-size: 16pt; text-align: center; padding-top: 1.5mm; }
+  .contact  { font-family: Times, serif; font-style: italic; font-size: 9.5pt; text-align: center; color: #222; padding-top: 1.5mm; }
+  td.divider { border-left: 1.2pt solid #0b2a63; }
 
-  /* xhtml2pdf (the PDF backend) has no flexbox support, and it also ignores
-     `border` on inline-block elements entirely — only block-level elements
-     (like a <td>) get borders — so the fill-in-the-blank underline needs a
-     table here rather than `display: flex` or inline-block spans. */
-  table.idline { margin: 4mm 0 3mm; font-weight: 700; }
-  table.idline td { border: 0; padding: 0 2mm 0 0; text-align: left; white-space: nowrap; }
-  table.idline td.fill { border-bottom: 1px solid #111; font-weight: 400; white-space: normal; }
-  table.idline td.class-fill { width: 42mm; }
+  /* Title pills */
+  td.rule div { border-top: 1.5pt solid #e6b04a; }
+  td.title-pill { background-color: #0b2a63; color: #fff; font-weight: bold; font-size: 13pt;
+                  text-align: center; padding: 2mm 0 1mm; }
+  td.exam-pill  { background-color: #d6e6f8; color: #0b2a63; font-weight: bold; font-size: 11pt;
+                  text-align: center; padding: 1.7mm 0 0.8mm; }
 
-  /* Tables. Fixed mm width, not 100% — xhtml2pdf (the PDF backend) has a
-     column-width rounding bug with percentage-based table/col widths that
-     renders a phantom sliver column; absolute mm widths avoid it. */
-  table { width: 190mm; border-collapse: collapse; margin-bottom: 4mm; }
-  th, td { border: 1px solid #111; padding: 1.6mm 2mm; text-align: center; }
-  th { font-size: 9.5pt; font-weight: 700; background: #f0f0f0; }
-  td.label, th.label { text-align: left; font-weight: 700; }
-  tfoot td { font-weight: 700; background: #f7f7f7; }
+  /* Info / summary bands */
+  table.band td { background-color: #e3eefa; padding: 1.6mm 2.5mm 0.6mm; vertical-align: top; line-height: 1.15; }
+  table.band td.sep { border-left: 1pt solid #0b2a63; }
+  .lbl { color: #0b2a63; font-weight: bold; font-size: 8pt; }
+  .val { font-weight: bold; font-size: 10.5pt; }
+  table.summary td { text-align: center; }
 
-  /* Grading key + summary */
-  .key { font-size: 9.5pt; font-weight: 700; margin: 0 0 2mm; }
-  .key span { margin-right: 4mm; white-space: nowrap; }
-  table.summary { margin-bottom: 4mm; }
-  table.summary td { border: 0; padding: 1mm 1mm; text-align: left; font-weight: 700; white-space: nowrap; font-size: 10pt; }
-  table.summary td.val { border-bottom: 1px solid #111; text-align: center; font-weight: 400; width: 22mm; }
+  /* Data tables. Header cells are <td class="hd">, not <th>: xhtml2pdf
+     doesn't paint a <th>'s background into its padding. layout.compact
+     (many subjects) tightens rows to keep one page; its values are written
+     into these rules because xhtml2pdf drops padding a later rule overrides. */
+  table.grid td { border-left: 0.75pt solid #0b2a63; border-right: 0.75pt solid #0b2a63;
+                  padding: {{ layout.row_pad }} 2mm 0.2mm; text-align: center; font-size: 9.5pt; line-height: 1.0; }
+  table.grid td.name { text-align: left; font-weight: bold; padding-left: 3mm; }
+  table.grid tr.alt td { background-color: #e8f1fb; }
+  table.grid tr.last td { border-bottom: 0.75pt solid #0b2a63; }
+  table.grid tr.hd td, table.grid tr.total td { background-color: #0b2a63; color: #fff; font-weight: bold;
+                                                padding-top: {{ layout.head_pad }}; padding-bottom: 0.5mm; }
+  table.grid tr.total td { font-size: 10.5pt; }
+  .key { color: #0b2a63; font-size: 8pt; font-weight: bold; text-align: center; }
 
   /* Remarks */
-  .remark { margin-bottom: 3.5mm; break-inside: avoid; }
-  .remark .text { min-height: 11mm; }
-  table.who { font-size: 9.5pt; margin-top: 1mm; margin-bottom: 0; }
-  table.who td { border: 0; border-bottom: 1px dotted #111; padding: 0 3mm 0.5mm 0; text-align: left; width: 33.33%; }
-  table.who .sig img { height: 8mm; vertical-align: bottom; }
+  table.rm td { background-color: #eef4fc; padding: 2mm 1.5mm 0.2mm; font-size: 8pt; line-height: 1.0; vertical-align: bottom; }
+  table.rm td.txt { padding: 2mm 3mm 0.3mm; line-height: 1.15; vertical-align: top; }
+  table.rm td.gap { background-color: #fff; padding: 0; }
+  table.rm td.sp { padding: 0; }
+  table.rm td.k { color: #0b2a63; font-weight: bold; padding-left: 3mm; }
+  table.rm td.line { border-bottom: 0.75pt solid #333; font-size: 8.5pt; }
+  table.rm tr.end td { padding: 0; font-size: 3pt; line-height: 1.0; }
+  table.rm td.bt { border-top: 0.75pt solid #b9cfeb; }
+  table.rm td.bb { border-bottom: 0.75pt solid #b9cfeb; }
+  table.rm td.bl { border-left: 0.75pt solid #b9cfeb; }
+  table.rm td.br { border-right: 0.75pt solid #b9cfeb; }
+  table.rm img { height: 6mm; }
+  .rhead { color: #0b2a63; font-weight: bold; font-size: 9pt; }
+  .rtext { font-family: Times, serif; font-style: italic; font-size: 10pt; }
 
-  .foot { margin-top: 5mm; text-align: center; font-size: 9pt; }
 
-  @media screen { body { background: #e9e9e9; } .sheet { background: #fff; padding: 10mm; margin: 8mm auto; box-shadow: 0 1px 8px rgba(0,0,0,.25); } }
+  /* Footer (inside the navy wave) */
+  .motto    { color: #fff; font-family: Times, serif; font-style: italic; font-size: 12pt; text-align: center; }
+  .contacts { color: #c9dcf3; font-size: 6.5pt; text-align: center; padding-top: 1mm; }
 </style>
 </head>
 <body>
-<div class="sheet">
 
-  <header class="head">
-    {% if school.logo_url %}<img class="logo" src="{{ school.logo_url }}" alt="">{% endif %}
-    <div class="ministry">{{ school.ministry_line }}</div>
-    <div class="school">{{ school.name }}</div>
-    <div class="contact">{{ school.address }}{% if school.phones %} &nbsp;|&nbsp; Phone: {{ school.phones }}{% endif %}</div>
-    <div class="title">{{ report.title }} {{ report.period }}</div>
-    <div class="exam">{{ report.exam_name }}</div>
-  </header>
-
-  <table class="idline">
+  <!-- Header: logo | school identity | space for the corner swoosh -->
+  <table style="width: 186mm">
     <tr>
-      <td>PUPIL'S NAME</td><td class="fill">{{ pupil.full_name }}</td>
-      <td>CLASS:</td><td class="fill class-fill">{{ pupil.class_name }}</td>
+      {% if school.logo_url %}
+      <td style="width: 30mm; text-align: center"><img src="{{ school.logo_url }}" style="height: 25mm" alt=""></td>
+      <td class="divider" style="width: 4mm">&nbsp;</td>
+      <td style="width: 112mm">
+      {% else %}
+      <td style="width: 146mm">
+      {% endif %}
+        <div class="ministry">{{ school.ministry_line }}</div>
+        <div class="school">{{ school.name }}</div>
+        <div class="contact">{{ school.address }}{% if school.phones %} &nbsp;|&nbsp; Phone: {{ school.phones }}{% endif %}</div>
+      </td>
+      <td style="width: 40mm">&nbsp;</td>
     </tr>
   </table>
 
-  <!-- Table 1: academic results.
-       A single flat header row (no nested MID-TERM/EXAMINATION/RESULT
-       grouping row) for simplicity. Note: the TOTAL row's REMARKS cell uses
-       &nbsp; rather than being left empty — xhtml2pdf (the PDF backend)
-       corrupts a table's last column when one row's cell in that column is
-       completely empty while others aren't. -->
-  <table class="results">
-    <colgroup>
-      <col style="width: 60mm"><col style="width: 24mm"><col style="width: 20mm">
-      <col style="width: 38mm"><col style="width: 48mm">
-    </colgroup>
-    <thead>
-      <tr>
-        <th class="label">SUBJECTS</th>
-        <th>MARKS</th>
-        <th>GRADE</th>
-        <th>POSITION</th>
-        <th>REMARKS</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for s in subjects %}
-      <tr>
-        <td class="label">{{ s.name }}</td>
-        <td>{{ s.marks }}</td>
-        <td>{{ s.grade }}</td>
-        <td>{{ s.position }} out of {{ s.class_size }}</td>
-        <td>{{ s.remark }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-    <tfoot>
-      <tr>
-        <td class="label">TOTAL</td>
-        <td>{{ summary.total }}</td>
-        <td>{{ summary.grade }}</td>
-        <td>{{ summary.position }} out of {{ summary.class_size }}</td>
-        <td>&nbsp;</td>
-      </tr>
-    </tfoot>
+  <!-- Title pills -->
+  <table style="width: 186mm; margin-top: {{ layout.gap }}">
+    <tr>
+      <td class="rule" style="width: 25mm"><div>&nbsp;</div></td>
+      <td class="title-pill" style="width: 136mm">{{ report.title }} {{ report.period }}</td>
+      <td class="rule" style="width: 25mm"><div>&nbsp;</div></td>
+    </tr>
+  </table>
+  <table style="width: 186mm">
+    <tr>
+      <td style="width: 32mm">&nbsp;</td>
+      <td class="exam-pill" style="width: 122mm">{{ report.exam_name }}</td>
+      <td style="width: 32mm">&nbsp;</td>
+    </tr>
   </table>
 
-  <!-- Table 2: skills and conduct -->
-  <table>
-    <thead>
-      <tr>
-        <th class="label"></th>
-        <th>MARKS</th>
-        <th>GRADE</th>
-        <th>REMARKS</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for k in skills %}
-      <tr>
-        <td class="label">{{ k.name }}</td>
-        <td>{{ k.marks|default:"-" }}</td>
-        <td>{{ k.grade }}</td>
-        <td>{{ k.remark }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
+  <!-- Pupil details -->
+  <table class="band" style="width: 186mm; margin-top: {{ layout.gap }}">
+    <tr>
+      <td style="width: 84mm"><span class="lbl">{{ report.pupil_word }}'S NAME:</span><br><span class="val">{{ pupil.full_name }}</span></td>
+      <td class="sep" style="width: 52mm"><span class="lbl">CLASS:</span><br><span class="val">{{ pupil.class_name }}</span></td>
+      <td class="sep" style="width: 50mm"><span class="lbl">ACADEMIC YEAR:</span><br><span class="val">{{ report.academic_year }}</span></td>
+    </tr>
   </table>
+
+  <!-- Academic results -->
+  <table class="grid" style="width: 186mm; margin-top: {{ layout.gap }}">
+    <tr class="hd">
+      <td class="name" style="width: 58mm">SUBJECTS</td>
+      <td style="width: 26mm">MARKS</td>
+      <td style="width: 24mm">GRADE</td>
+      <td style="width: 36mm">POSITION</td>
+      <td style="width: 42mm">REMARKS</td>
+    </tr>
+    {% for s in subjects %}
+    <tr class="{% cycle '' 'alt' %}">
+      <td class="name">{{ s.name }}</td>
+      <td>{{ s.marks }}</td>
+      <td>{{ s.grade }}</td>
+      <td>{{ s.position }} out of {{ s.class_size }}</td>
+      <td>{{ s.remark|default:"&nbsp;" }}</td>
+    </tr>
+    {% endfor %}
+    <tr class="total">
+      <td class="name">TOTAL</td>
+      <td>{{ summary.total }}</td>
+      <td>{{ summary.grade|default:"&nbsp;" }}</td>
+      <td>{{ summary.position }} out of {{ summary.class_size }}</td>
+      <td>&nbsp;</td>
+    </tr>
+  </table>
+
+  <!-- Skills and conduct -->
+  {% if skills %}
+  <table class="grid" style="width: 186mm; margin-top: {{ layout.gap }}">
+    <tr class="hd">
+      <td class="name" style="width: 58mm">SKILLS &amp; CONDUCT</td>
+      <td style="width: 40mm">MARKS</td>
+      <td style="width: 34mm">GRADE</td>
+      <td style="width: 54mm">REMARKS</td>
+    </tr>
+    {% for k in skills %}
+    <tr class="{% cycle '' 'alt' %}{% if forloop.last %} last{% endif %}">
+      <td class="name">{{ k.name }}</td>
+      <td>{{ k.marks|default:"-" }}</td>
+      <td>{{ k.grade }}</td>
+      <td>{{ k.remark|default:"&nbsp;" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
 
   <!-- Grading key -->
-  <p class="key">
-    GRADE-
-    {% for b in bands %}<span>[{{ b.low }}{% if b.high %} - {{ b.high }}{% endif %} = {{ b.grade }}]</span>{% endfor %}
-  </p>
+  <div class="key" style="margin-top: 1.5mm">
+    GRADING KEY:{% for b in bands %} &nbsp;&nbsp; {{ b.grade }} = {{ b.low }}–{{ b.high }}{% endfor %}
+  </div>
 
   <!-- Summary -->
-  <table class="summary">
+  <table class="band summary" style="width: 186mm; margin-top: 2mm">
     <tr>
-      <td>TOTAL MARKS</td><td class="val">{{ summary.total }}</td>
-      <td>OUT OF</td><td class="val">{{ summary.out_of }}</td>
-      <td>AVERAGE</td><td class="val">{{ summary.average }}</td>
-      <td>GRADE</td><td class="val">{{ summary.grade }}</td>
-    </tr>
-    <tr>
-      <td colspan="3">POSITION HELD IN CLASS</td><td class="val">{{ summary.position }}</td>
-      <td colspan="3">TOTAL NUMBER OF PUPILS IN THE CLASS</td><td class="val">{{ summary.class_size }}</td>
+      <td style="width: 36mm"><span class="lbl">TOTAL MARKS</span><br><span class="val">{{ summary.total }} / {{ summary.out_of }}</span></td>
+      <td class="sep" style="width: 34mm"><span class="lbl">AVERAGE</span><br><span class="val">{{ summary.average }}{% if summary.grade %} ({{ summary.grade }}){% endif %}</span></td>
+      <td class="sep" style="width: 48mm"><span class="lbl">POSITION HELD IN CLASS</span><br><span class="val">{{ summary.position|default:"-" }}</span></td>
+      <td class="sep" style="width: 68mm"><span class="lbl">TOTAL NUMBER OF {{ report.pupil_word }}S IN THE CLASS</span><br><span class="val">{{ summary.class_size }}</span></td>
     </tr>
   </table>
 
-  <!-- Remarks -->
-  <section class="remark">
-    <div class="text"><strong>CLASS TEACHER REMARK'S:</strong> {{ remarks.class_teacher.text }}</div>
-    <table class="who">
-      <tr>
-        <td>NAME: {{ remarks.class_teacher.name }}</td>
-        <td class="sig">SIGNATURE: {% if remarks.class_teacher.signature_url %}<img src="{{ remarks.class_teacher.signature_url }}" alt="">{% endif %}</td>
-        <td>DATE: {{ remarks.class_teacher.date|date:"d/m/Y" }}</td>
-      </tr>
-    </table>
-  </section>
+  <!-- Class teacher remarks (full width). Each remark box is one flat table:
+       nested tables add large vertical gaps in xhtml2pdf. -->
+  <table class="rm" style="width: 186mm; margin-top: {{ layout.gap }}">
+    <tr>
+      <td class="txt bt bl br" colspan="8"><span class="rhead">CLASS TEACHER REMARKS:</span> &nbsp; <span class="rtext">{{ remarks.class_teacher.text }}</span></td>
+    </tr>
+    <tr>
+      <td class="k bl" style="width: 15mm">NAME:</td>
+      <td class="line" style="width: 50mm">{{ remarks.class_teacher.name|default:"&nbsp;" }}</td>
+      <td style="width: 7mm">&nbsp;</td>
+      <td class="k" style="width: 24mm">SIGNATURE:</td>
+      <td class="line" style="width: 40mm">{% if remarks.class_teacher.signature_url %}<img src="{{ remarks.class_teacher.signature_url }}" alt="">{% else %}&nbsp;{% endif %}</td>
+      <td style="width: 7mm">&nbsp;</td>
+      <td class="k" style="width: 13mm">DATE:</td>
+      <td class="line br" style="width: 30mm">{{ remarks.class_teacher.date|date:"d/m/Y"|default:"&nbsp;" }}</td>
+    </tr>
+    <tr class="end"><td class="bl br bb" colspan="8">&nbsp;</td></tr>
+  </table>
 
-  <section class="remark">
-    <div class="text"><strong>ACADEMIC REMARK'S:</strong> {{ remarks.academic.text }}</div>
-    <table class="who">
-      <tr>
-        <td>NAME: {{ remarks.academic.name }}</td>
-        <td class="sig">SIGNATURE: {% if remarks.academic.signature_url %}<img src="{{ remarks.academic.signature_url }}" alt="">{% endif %}</td>
-        <td>DATE: {{ remarks.academic.date|date:"d/m/Y" }}</td>
-      </tr>
-    </table>
-  </section>
+  <!-- Academic + head teacher remarks (side by side) -->
+  <table class="rm" style="width: 186mm; margin-top: 2mm">
+    <tr>
+      <td class="txt bt bl br" colspan="5"><span class="rhead">ACADEMIC REMARKS:</span> &nbsp; <span class="rtext">{{ remarks.academic.text }}</span></td>
+      <td class="gap" style="width: 2mm">&nbsp;</td>
+      <td class="txt bt bl br" colspan="5"><span class="rhead">HEAD TEACHER REMARKS:</span> &nbsp; <span class="rtext">{{ remarks.head_teacher.text }}</span></td>
+    </tr>
+    <tr>
+      <td class="k bl">NAME:</td>
+      <td class="line br" colspan="4">{{ remarks.academic.name|default:"&nbsp;" }}</td>
+      <td class="gap">&nbsp;</td>
+      <td class="bl br" colspan="5">&nbsp;</td>
+    </tr>
+    <tr>
+      <td class="k bl" style="width: 23mm">SIGNATURE:</td>
+      <td class="line" style="width: 26mm">{% if remarks.academic.signature_url %}<img src="{{ remarks.academic.signature_url }}" alt="">{% else %}&nbsp;{% endif %}</td>
+      <td class="sp" style="width: 2mm">&nbsp;</td>
+      <td class="k" style="width: 13mm">DATE:</td>
+      <td class="line br" style="width: 28mm">{{ remarks.academic.date|date:"d/m/Y"|default:"&nbsp;" }}</td>
+      <td class="gap">&nbsp;</td>
+      <td class="k bl" style="width: 23mm">SIGNATURE:</td>
+      <td class="line" style="width: 26mm">{% if remarks.head_teacher.signature_url %}<img src="{{ remarks.head_teacher.signature_url }}" alt="">{% else %}&nbsp;{% endif %}</td>
+      <td class="sp" style="width: 2mm">&nbsp;</td>
+      <td class="k" style="width: 13mm">DATE:</td>
+      <td class="line br" style="width: 28mm">{{ remarks.head_teacher.date|date:"d/m/Y"|default:"&nbsp;" }}</td>
+    </tr>
+    <tr class="end">
+      <td class="bl br bb" colspan="5">&nbsp;</td>
+      <td class="gap">&nbsp;</td>
+      <td class="bl br bb" colspan="5">&nbsp;</td>
+    </tr>
+  </table>
 
-  <section class="remark">
-    <div class="text"><strong>HEAD TEACHER REMARK'S:</strong> {{ remarks.head_teacher.text }}</div>
-    <table class="who">
-      <tr>
-        <td class="sig">SIGNATURE: {% if remarks.head_teacher.signature_url %}<img src="{{ remarks.head_teacher.signature_url }}" alt="">{% endif %}</td>
-        <td>DATE: {{ remarks.head_teacher.date|date:"d/m/Y" }}</td>
-      </tr>
-    </table>
-  </section>
+  <!-- Footer: sits on the navy wave of the page background -->
+  <div id="footer_content">
+    {% if school.motto %}<div class="motto">{{ school.motto }}</div>{% endif %}
+    <div class="contacts">
+      {% if footer.head_teacher_name %}{{ footer.head_teacher_name }} – Head Teacher{% if footer.head_teacher_phone %}: {{ footer.head_teacher_phone }}{% endif %}{% endif %}
+      {% if footer.head_teacher_name and footer.academic_teacher_name %} &nbsp;|&nbsp; {% endif %}
+      {% if footer.academic_teacher_name %}{{ footer.academic_teacher_name }} – Academic Teacher{% if footer.academic_teacher_phone %}: {{ footer.academic_teacher_phone }}{% endif %}{% endif %}
+    </div>
+  </div>
 
-  <footer class="foot">
-    {{ footer.head_teacher_name }} – HEAD TEACHER, CONTACT: {{ footer.head_teacher_phone }}
-    &nbsp;|&nbsp;
-    {{ footer.academic_teacher_name }} – ACADEMIC TEACHER, CONTACT: {{ footer.academic_teacher_phone }}
-  </footer>
-
-</div>
 </body>
 </html>
