@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import api, { setUnauthorizedHandler } from '../lib/axios'
 
-const AuthContext = createContext(null)
+// Exported so the design-sync preview provider (.design-sync/entry.jsx) can
+// supply a sample signed-in user without a backend. App code uses useAuth().
+// eslint-disable-next-line react-refresh/only-export-components
+export const AuthContext = createContext(null)
 
 // Stable reference so `enabledModules` doesn't churn the context useMemo below
 // on every render when the user payload has no list yet.

@@ -1,0 +1,103 @@
+{
+  "projectId": "5b0e5444-8e42-4ae7-82f8-0ba7fbb62c5a",
+  "shape": "package",
+  "pkg": "shule-frontend",
+  "globalName": "ShuleSMS",
+  "entry": "./.design-sync/entry.jsx",
+  "buildCmd": "npx tailwindcss -c .design-sync/tailwind.config.js -i src/index.css -o .design-sync/.cache/tailwind.css",
+  "cssEntry": ".design-sync/.cache/tailwind.css",
+  "extraFonts": [
+    ".design-sync/fonts/public-sans.css"
+  ],
+  "componentSrcMap": {
+    "Badge": "src/components/ui/Badge.jsx",
+    "Button": "src/components/ui/Button.jsx",
+    "Card": "src/components/ui/Card.jsx",
+    "EmptyState": "src/components/ui/EmptyState.jsx",
+    "KpiCard": "src/components/ui/KpiCard.jsx",
+    "LoadingSkeleton": "src/components/ui/LoadingSkeleton.jsx",
+    "Modal": "src/components/ui/Modal.jsx",
+    "Skeleton": "src/components/ui/Skeleton.jsx",
+    "StatCard": "src/components/ui/StatCard.jsx",
+    "StreamSelect": "src/components/ui/StreamSelect.jsx",
+    "TZSAmount": "src/components/ui/TZSAmount.jsx",
+    "Tabs": "src/components/ui/Tabs.jsx",
+    "AppLayout": "src/components/layout/AppLayout.jsx",
+    "Sidebar": "src/components/layout/Sidebar.jsx",
+    "UserMenu": "src/components/layout/UserMenu.jsx",
+    "NotificationBell": "src/components/layout/NotificationBell.jsx",
+    "QuickSearch": "src/components/layout/QuickSearch.jsx",
+    "ShulePreviewProvider": ".design-sync/layout/ShulePreviewProvider.jsx"
+  },
+  "docsDir": ".design-sync/docs",
+  "overrides": {
+    "AppLayout": {
+      "cardMode": "single",
+      "viewport": "1300x780"
+    },
+    "Button": {
+      "cardMode": "column"
+    },
+    "KpiCard": {
+      "cardMode": "column"
+    },
+    "Modal": {
+      "cardMode": "single",
+      "primaryStory": "RecordPayment",
+      "viewport": "700x580"
+    },
+    "Sidebar": {
+      "cardMode": "column"
+    },
+    "ShulePreviewProvider": {
+      "cardMode": "single",
+      "viewport": "1300x700"
+    },
+    "StatCard": {
+      "cardMode": "column"
+    },
+    "LoadingSkeleton": {
+      "cardMode": "column",
+      "viewport": "1100x620"
+    },
+    "Card": {
+      "cardMode": "column"
+    },
+    "EmptyState": {
+      "cardMode": "column"
+    },
+    "Skeleton": {
+      "cardMode": "column"
+    },
+    "QuickSearch": {
+      "cardMode": "column"
+    },
+    "UserMenu": {
+      "cardMode": "column"
+    },
+    "Tabs": {
+      "cardMode": "column"
+    }
+  },
+  "dtsPropsFor": {
+    "Badge": "/** Status code; picks label + colour. */\n  status?: 'ACTIVE' | 'SUSPENDED' | 'EXPELLED' | 'TRANSFERRED' | 'GRADUATED' | 'PAID' | 'PARTIAL' | 'UNPAID' | 'OVERDUE' | 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' | 'PENDING' | 'APPROVED' | 'REJECTED';\n  /** Overrides the text. */\n  label?: React.ReactNode;\n  /** Manual Tailwind colour pair, e.g. \"bg-purple-100 text-purple-700\". */\n  colorClass?: string;",
+    "Button": "variant?: 'primary' | 'outline' | 'danger' | 'ghost';\n  size?: 'sm' | 'md';\n  /** lucide-react icon component, e.g. icon={Plus}. */\n  icon?: React.ComponentType<{ size?: number; className?: string }>;\n  className?: string;\n  children?: React.ReactNode;\n  onClick?: React.MouseEventHandler<HTMLButtonElement>;\n  disabled?: boolean;\n  type?: 'button' | 'submit' | 'reset';",
+    "Card": "/** Tailwind padding class. Default \"p-5\"; \"p-0\" for full-bleed tables. */\n  padding?: string;\n  className?: string;\n  children?: React.ReactNode;",
+    "EmptyState": "/** lucide-react icon component. Default Inbox. */\n  icon?: React.ComponentType<{ size?: number; className?: string }>;\n  title?: string;\n  message?: React.ReactNode;\n  action?: { label: React.ReactNode; onClick: () => void };",
+    "KpiCard": "title: React.ReactNode;\n  value: React.ReactNode;\n  /** lucide-react icon component. */\n  icon?: React.ComponentType<{ size?: number; className?: string }>;\n  tone?: 'primary' | 'purple' | 'success' | 'warning' | 'danger' | 'info';\n  /** 0-100; shows a percentage and progress bar. */\n  percent?: number | null;\n  percentLabel?: React.ReactNode;\n  subtitle?: React.ReactNode;",
+    "LoadingSkeleton": "/** 'table-row' renders <tr> elements: place inside <tbody>. */\n  variant?: 'card' | 'stat' | 'table-row';\n  count?: number;\n  /** Cells per row for variant 'table-row'. */\n  cols?: number;",
+    "Modal": "isOpen: boolean;\n  onClose: () => void;\n  title?: React.ReactNode;\n  size?: 'sm' | 'md' | 'lg' | 'xl';\n  hideHeader?: boolean;\n  /** Rendered unpadded under the header: wrap the body in <div className=\"p-6\">. */\n  children?: React.ReactNode;",
+    "Skeleton": "/** Tailwind size/shape classes, e.g. \"h-4 w-40\". */\n  className?: string;",
+    "StatCard": "title: React.ReactNode;\n  value: React.ReactNode;\n  /** lucide-react icon component. */\n  icon?: React.ComponentType<{ size?: number; className?: string }>;\n  color?: 'bg-primary' | 'bg-secondary' | 'bg-purple' | 'bg-accent' | 'bg-success' | 'bg-danger';\n  subtitle?: React.ReactNode;",
+    "StreamSelect": "value?: string;\n  onChange?: React.ChangeEventHandler<HTMLSelectElement>;\n  /** Label of the blank option. Default \"— None —\". */\n  emptyLabel?: string;\n  /** Ships unstyled; pass the app input classes. */\n  className?: string;\n  name?: string;\n  disabled?: boolean;",
+    "TZSAmount": "/** Number or numeric string. Negative = red, zero = green. */\n  amount: number | string | null | undefined;\n  className?: string;",
+    "Tabs": "tabs: Array<{ id: string; label: React.ReactNode }>;\n  active: string;\n  onChange: (id: string) => void;",
+    "AppLayout": "/** No props. Renders page content via react-router <Outlet/>; must be inside ShulePreviewProvider + <Routes><Route element={<AppLayout/>}>. */",
+    "Sidebar": "/** Icon-only 75px rail. */\n  collapsed?: boolean;\n  /** Called when a group is clicked while collapsed. */\n  onExpand?: () => void;\n  /** Shows a close (X) button, for the mobile drawer. */\n  onClose?: () => void;",
+    "UserMenu": "/** No props. Reads the signed-in user from ShulePreviewProvider. */",
+    "NotificationBell": "/** No props. Reads notifications from ShulePreviewProvider. */",
+    "QuickSearch": "/** No props. Reads navigation from ShulePreviewProvider. Hidden below md. */",
+    "ShulePreviewProvider": "children?: React.ReactNode;\n  /** Current route; drives active nav item and AppLayout title. Default '/dashboard'. */\n  path?: string;\n  role?: 'OWNER' | 'SYSTEM_ADMIN' | 'HEADTEACHER' | 'ACADEMIC_TEACHER' | 'DISCIPLINE_TEACHER' | 'CLASS_TEACHER' | 'SUBJECT_TEACHER' | 'TEACHER' | 'BURSAR' | 'PARENT' | 'STUDENT';\n  fullName?: string;\n  email?: string;\n  /** Optional modules switched on. Default: all. */\n  enabledModules?: string[];\n  notifications?: { unread_count: number; results: Array<{ id: number; category: 'EXAM' | 'CLASS_ASSIGNMENT' | 'DISCIPLINE' | 'LEAVE' | 'GENERAL'; is_read: boolean; title: string; message: string; created_at: string }> };\n  streams?: Array<{ name: string }>;"
+  },
+  "readmeHeader": ".design-sync/conventions.md"
+}
