@@ -31,8 +31,8 @@ Pick a real password and remember it — it goes in `.env` in step 5.
 ```bash
 cd /home/deployuser/shule
 python3 --version   # must be 3.12 or newer (Django 6.0)
-python3 -m venv eva
-source eva/bin/activate
+python3 -m venv venv
+source venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
@@ -70,7 +70,7 @@ Edit `.env` and fill in:
 
 ```bash
 cd /home/deployuser/shule
-source eva/bin/activate
+source venv/bin/activate
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py collectstatic --noinput
@@ -162,7 +162,7 @@ Certbot edits the Nginx config to add the SSL server block and HTTP→HTTPS redi
 ```bash
 cd /home/deployuser/shule
 git pull
-source eva/bin/activate
+source venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py collectstatic --noinput

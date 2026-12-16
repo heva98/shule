@@ -8,7 +8,7 @@ School management system for a private school in Tanzania (TZS currency, `Africa
 
 ## Commands
 
-Backend (repo root; local Python venv is `C:\Users\Binti\eva`, PostgreSQL `shule_db`):
+Backend (repo root; local Python venv is `C:\Users\Binti\eva312`, PostgreSQL `shule_db`):
 
 ```bash
 python manage.py runserver                 # API on :8000
