@@ -21,7 +21,7 @@ shule-sms/
 
 ## Tech Stack
 
-- **Backend:** Django 4.2, Django REST Framework
+- **Backend:** Django 6.0, Django REST Framework
 - **Auth:** JWT via `djangorestframework-simplejwt`
 - **Database:** PostgreSQL
 - **Cache:** Redis
@@ -32,7 +32,7 @@ shule-sms/
 
 ## Prerequisites
 
-- Python 3.9+
+- Python 3.12+
 - PostgreSQL 14+
 - Redis 6+
 

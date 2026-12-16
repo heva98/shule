@@ -146,26 +146,28 @@ def _outstanding_lines(*, academic_year=None, term=None, level=None):
 def outstanding(*, academic_year=None, term=None, level=None, group_by='category') -> dict:
     lines = _outstanding_lines(academic_year=academic_year, term=term, level=level)
     field = _LINE_GROUP.get(group_by, 'category')
+    # The totals must not reuse the per-line annotation name `required`: Django
+    # resolves the later Sum('unpaid') against the new alias and the SQL fails.
     rows_qs = (
         lines.values(field)
-        .annotate(required=Sum('required'), paid=Sum('amount_allocated'),
+        .annotate(total_required=Sum('required'), paid=Sum('amount_allocated'),
                   outstanding=Sum('unpaid'))
         .order_by(field)
     )
     rows = [
         {'key': r[field], 'label': _label_for(group_by, r[field]),
-         'required': str(r['required'] or 0), 'paid': str(r['paid'] or 0),
+         'required': str(r['total_required'] or 0), 'paid': str(r['paid'] or 0),
          'outstanding': str(r['outstanding'] or 0)}
         for r in rows_qs
     ]
     agg = lines.aggregate(
-        required=Sum('required'), paid=Sum('amount_allocated'), outstanding=Sum('unpaid')
+        total_required=Sum('required'), paid=Sum('amount_allocated'), outstanding=Sum('unpaid')
     )
     return {
         'group_by': group_by,
         'rows': rows,
         'totals': {
-            'required': str(agg['required'] or 0),
+            'required': str(agg['total_required'] or 0),
             'paid': str(agg['paid'] or 0),
             'outstanding': str(agg['outstanding'] or 0),
         },

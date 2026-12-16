@@ -225,11 +225,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='studentcredit',
-            constraint=models.CheckConstraint(check=models.Q(('amount__gt', 0)), name='studentcredit_amount_positive'),
+            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='studentcredit_amount_positive'),
         ),
         migrations.AddConstraint(
             model_name='studentcredit',
-            constraint=models.CheckConstraint(check=models.Q(('remaining_amount__gte', 0)), name='studentcredit_remaining_nonneg'),
+            constraint=models.CheckConstraint(condition=models.Q(('remaining_amount__gte', 0)), name='studentcredit_remaining_nonneg'),
         ),
         migrations.AddConstraint(
             model_name='paymentallocation',
@@ -237,7 +237,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='paymentallocation',
-            constraint=models.CheckConstraint(check=models.Q(('amount__gt', 0)), name='allocation_amount_positive'),
+            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='allocation_amount_positive'),
         ),
         migrations.AddConstraint(
             model_name='invoiceline',
@@ -245,10 +245,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='invoiceline',
-            constraint=models.CheckConstraint(check=models.Q(('amount__gte', 0)), name='invoiceline_amount_nonneg'),
+            constraint=models.CheckConstraint(condition=models.Q(('amount__gte', 0)), name='invoiceline_amount_nonneg'),
         ),
         migrations.AddConstraint(
             model_name='feeadjustment',
-            constraint=models.CheckConstraint(check=models.Q(('amount__gt', 0)), name='feeadjustment_amount_positive'),
+            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='feeadjustment_amount_positive'),
         ),
     ]

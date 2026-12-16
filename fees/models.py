@@ -179,7 +179,7 @@ class TuitionFeePlan(models.Model):
                 name='uniq_active_tuition_plan_per_level',
             ),
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(scope='LEVEL_GROUP', level_group__gt='', level='')
                     | models.Q(scope='LEVEL', level__gt='')
                 ),
@@ -485,7 +485,7 @@ class InvoiceLine(models.Model):
                 name='uniq_standard_line_per_invoice_category',
             ),
             models.CheckConstraint(
-                check=models.Q(amount__gte=0), name='invoiceline_amount_nonneg'
+                condition=models.Q(amount__gte=0), name='invoiceline_amount_nonneg'
             ),
         ]
 
@@ -560,7 +560,7 @@ class FeeAdjustment(models.Model):
         ordering = ['-created_at']
         constraints = [
             models.CheckConstraint(
-                check=models.Q(amount__gt=0), name='feeadjustment_amount_positive'
+                condition=models.Q(amount__gt=0), name='feeadjustment_amount_positive'
             ),
         ]
 
@@ -590,7 +590,7 @@ class PaymentAllocation(models.Model):
                 fields=['payment', 'invoice_line'], name='uniq_alloc_per_payment_line'
             ),
             models.CheckConstraint(
-                check=models.Q(amount__gt=0), name='allocation_amount_positive'
+                condition=models.Q(amount__gt=0), name='allocation_amount_positive'
             ),
         ]
 
@@ -633,10 +633,10 @@ class StudentCredit(models.Model):
         ordering = ['-created_at']
         constraints = [
             models.CheckConstraint(
-                check=models.Q(amount__gt=0), name='studentcredit_amount_positive'
+                condition=models.Q(amount__gt=0), name='studentcredit_amount_positive'
             ),
             models.CheckConstraint(
-                check=models.Q(remaining_amount__gte=0),
+                condition=models.Q(remaining_amount__gte=0),
                 name='studentcredit_remaining_nonneg',
             ),
         ]

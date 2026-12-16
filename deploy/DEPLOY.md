@@ -30,6 +30,7 @@ Pick a real password and remember it — it goes in `.env` in step 5.
 
 ```bash
 cd /home/deployuser/shule
+python3 --version   # must be 3.12 or newer (Django 6.0)
 python3 -m venv eva
 source eva/bin/activate
 pip install --upgrade pip

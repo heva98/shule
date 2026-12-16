@@ -91,7 +91,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='tuitionfeeplan',
-            constraint=models.CheckConstraint(check=models.Q(models.Q(('level', ''), ('level_group__gt', ''), ('scope', 'LEVEL_GROUP')), models.Q(('level__gt', ''), ('scope', 'LEVEL')), _connector='OR'), name='tuition_plan_scope_fields_consistent'),
+            constraint=models.CheckConstraint(condition=models.Q(models.Q(('level', ''), ('level_group__gt', ''), ('scope', 'LEVEL_GROUP')), models.Q(('level__gt', ''), ('scope', 'LEVEL')), _connector='OR'), name='tuition_plan_scope_fields_consistent'),
         ),
         migrations.AddConstraint(
             model_name='lunchfeeconfig',
