@@ -1,5 +1,10 @@
 """Exercise the 0006 backfill: roll back to 0005, create tuition-era rows,
-roll forward, and assert every historical total reconciles."""
+roll forward, and assert every historical total reconciles.
+
+Rows are built with the historical models that match the rolled-back schema.
+The current models (and their signals) expect tables and columns that do not
+exist at that point, e.g. students_enrolment.
+"""
 
 import datetime
 
@@ -8,7 +13,6 @@ from django.db import connection
 from django.test import TransactionTestCase
 
 from accounts.models import Role
-from shule.factories import make_academic_year, make_student, make_user
 
 
 class BackfillLegacyLedgerTests(TransactionTestCase):
@@ -16,21 +20,26 @@ class BackfillLegacyLedgerTests(TransactionTestCase):
     migrate_to = [('fees', '0006_backfill_fee_ledger')]
 
     def _migrate(self, targets):
-        executor = MigrationExecutor(connection)
-        executor.loader.build_graph()
-        executor.migrate(targets)
-        executor.loader.build_graph()
+        """Migrate to `targets`; return the model registry for that schema."""
+        return MigrationExecutor(connection).migrate(targets).apps
 
     def test_backfill_preserves_totals(self):
-        self._migrate(self.migrate_from)
-
-        year = make_academic_year()
-        student = make_student(level='STD4')
-        bursar = make_user(role=Role.BURSAR)
-
         # Models at state 0005: Invoice already has `kind` (default QUARTERLY),
         # InvoiceLine / PaymentAllocation exist but nothing populates them.
-        from fees.models import Invoice, Payment
+        apps = self._migrate(self.migrate_from)
+        Invoice = apps.get_model('fees', 'Invoice')
+        Payment = apps.get_model('fees', 'Payment')
+
+        year = apps.get_model('fees', 'AcademicYear').objects.create(
+            year=2026, is_current=True,
+        )
+        student = apps.get_model('students', 'Student').objects.create(
+            student_id='TST-MIG-1', first_name='Legacy', last_name='Test',
+            gender='M', level='STD4', date_of_birth=datetime.date(2012, 1, 1),
+        )
+        bursar = apps.get_model('accounts', 'User').objects.create(
+            email='bursar-migration@example.com', role=Role.BURSAR,
+        )
 
         paid_inv = Invoice.objects.create(
             student=student, academic_year=year, kind='QUARTERLY',
@@ -39,12 +48,12 @@ class BackfillLegacyLedgerTests(TransactionTestCase):
         )
         Payment.objects.create(
             invoice=paid_inv, amount=100000, payment_method='CASH',
-            paid_at=datetime.datetime(2026, 2, 1, 10, 0), received_by=bursar,
+            paid_at=datetime.datetime(2026, 2, 1, 10, 0, tzinfo=datetime.timezone.utc), received_by=bursar,
             receipt_number='RCP-2026-00001',
         )
         Payment.objects.create(
             invoice=paid_inv, amount=20000, payment_method='CASH',
-            paid_at=datetime.datetime(2026, 2, 15, 10, 0), received_by=bursar,
+            paid_at=datetime.datetime(2026, 2, 15, 10, 0, tzinfo=datetime.timezone.utc), received_by=bursar,
             receipt_number='RCP-2026-00002',
         )
         unpaid_inv = Invoice.objects.create(
@@ -53,11 +62,12 @@ class BackfillLegacyLedgerTests(TransactionTestCase):
             status='UNPAID', due_date=datetime.date(2026, 8, 1),
         )
 
-        self._migrate(self.migrate_to)
+        apps = self._migrate(self.migrate_to)
+        Payment = apps.get_model('fees', 'Payment')
+        InvoiceLine = apps.get_model('fees', 'InvoiceLine')
+        PaymentAllocation = apps.get_model('fees', 'PaymentAllocation')
 
-        from fees.models import InvoiceLine, PaymentAllocation
-
-        paid_line = InvoiceLine.objects.get(invoice=paid_inv)
+        paid_line = InvoiceLine.objects.get(invoice_id=paid_inv.pk)
         self.assertEqual(paid_line.category, 'TUITION')
         self.assertTrue(paid_line.is_legacy)
         self.assertEqual(paid_line.amount, 300000)
@@ -72,10 +82,11 @@ class BackfillLegacyLedgerTests(TransactionTestCase):
             120000,
         )
 
-        unpaid_line = InvoiceLine.objects.get(invoice=unpaid_inv)
+        unpaid_line = InvoiceLine.objects.get(invoice_id=unpaid_inv.pk)
         self.assertEqual(unpaid_line.status, 'UNPAID')
         self.assertEqual(unpaid_line.amount_allocated, 0)
 
+        self.assertEqual(Payment.objects.count(), 2)
         for pay in Payment.objects.all():
             self.assertEqual(pay.student_id, student.id)
 

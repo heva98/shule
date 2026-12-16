@@ -88,7 +88,7 @@ class ModuleFlagMseweTests(TransactionTestCase):
     def test_config_endpoint_reports_enabled_modules(self):
         resp = self.client.get('/api/config/')
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.data['enabled_modules'], MSEWE_MODULES)
+        self.assertEqual(resp.data['enabled_modules'], sorted(MSEWE_MODULES))
 
     def test_disabled_modules_403(self):
         for url, module in GATED_ENDPOINTS:
